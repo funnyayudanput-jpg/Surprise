@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rangkaian Bunga Biru & Vas Kaca Bening List Emas</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #06070a;
+    overflow: hidden;
+    font-family: "Georgia", "Times New Roman", serif;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .vase-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: grid;
+    place-items: center;
+  }
+
+  /* Kartu ucapan yang menempel di bagian depan gelas vas */
+  .vase-text-box {
+    position: absolute;
+    top: 76%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(132px, 15vw, 185px);
+    padding: 9px 11px;
+    text-align: center;
+    background: linear-gradient(170deg, #ffffff 0%, #f1f7fc 100%);
+    color: #142842;
+    border: 1px solid rgba(25, 65, 115, 0.28);
+    border-radius: 5px;
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.65),
+      inset 0 0 0 2px rgba(255, 255, 255, 0.9);
+    text-shadow: none;
+    transition: transform 0.16s ease-out;
+  }
+
+  .vase-title {
+    font-size: clamp(10.5px, 1.1vw, 13px);
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    color: #16599c;
+    margin-bottom: 4px;
+    padding-bottom: 3px;
+    border-bottom: 1px dashed rgba(22, 89, 156, 0.35);
+  }
+
+  .vase-message {
+    font-size: clamp(9.5px, 1vw, 12px);
+    line-height: 1.32;
+    white-space: pre-line;
+    color: #1b2d44;
+  }
+
+  /* Tombol & panel edit kata-kata */
+  .edit-toggle {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 20;
+    pointer-events: auto;
+    background: rgba(220, 240, 255, 0.16);
+    color: #eaf5ff;
+    border: 1px solid rgba(180, 220, 255, 0.38);
+    backdrop-filter: blur(8px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .edit-toggle:hover {
+    background: rgba(220, 240, 255, 0.28);
+  }
+
+  .editor-panel {
+    position: fixed;
+    bottom: 56px;
+    right: 16px;
+    z-index: 20;
+    width: 270px;
+    background: rgba(12, 20, 32, 0.92);
+    border: 1px solid rgba(160, 210, 255, 0.32);
+    border-radius: 12px;
+    padding: 12px;
+    color: #fff;
+    font-family: system-ui, sans-serif;
+    font-size: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(10px);
+  }
+  .editor-panel.open { display: flex; }
+  .editor-panel input,
+  .editor-panel textarea {
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    padding: 7px 9px;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .editor-panel textarea { resize: vertical; min-height: 70px; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div class="vase-layer">
+  <div class="vase-text-box" id="vaseTextBox">
+    <div class="vase-title" id="vaseHeader">Untuk Kamu</div>
+    <div class="vase-message" id="vaseMsg">Semoga harimu
+selalu mekar & cerah</div>
+  </div>
+</div>
+
+<button class="edit-toggle" id="toggleBtn" type="button">Edit Kata-Kata</button>
+<div class="editor-panel" id="editorPanel">
+  <label>Judul di Vas:
+    <input id="inputTitle" type="text" value="Untuk Kamu">
+  </label>
+  <label>Tulisan di Gelas Vas:
+    <textarea id="inputMsg">Semoga harimu
+selalu mekar & cerah</textarea>
+  </label>
+</div>
+
+<script>
+// --- Kontrol Tulisan di Gelas Vas ---
+const toggleBtn = document.getElementById('toggleBtn');
+const editorPanel = document.getElementById('editorPanel');
+const inputTitle = document.getElementById('inputTitle');
+const inputMsg = document.getElementById('inputMsg');
+const vaseHeader = document.getElementById('vaseHeader');
+const vaseMsg = document.getElementById('vaseMsg');
+const vaseTextBox = document.getElementById('vaseTextBox');
+
+toggleBtn.addEventListener('click', () => editorPanel.classList.toggle('open'));
+inputTitle.addEventListener('input', () => { vaseHeader.textContent = inputTitle.value || 'Untuk Kamu'; });
+inputMsg.addEventListener('input', () => { vaseMsg.textContent = inputMsg.value; });
+
+// --- WebGL Rangkaian Bunga Biru & Vas Kaca Bening Biru-Abu List Emas ---
+const TAU = Math.PI * 2;
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+
+let _s = 20261204;
+function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
+const rnd = (a, b) => a + rand() * (b - a);
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const LIGHT = norm([-0.28, 0.62, 0.74]);
+
+const PTS = [];
+function put(p, c, seed) {
+  PTS.push(p[0], p[1], p[2], c[0], c[1], c[2], seed);
+}
+
+function frame(center, axis) {
+  const Z = norm(axis);
+  let X = cross([0, 1, 0], Z);
+  if (Math.hypot(...X) < 1e-3) X = [1, 0, 0];
+  X = norm(X);
+  const Y = cross(Z, X);
+  return {
+    pt: p => [
+      center[0] + X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2],
+      center[1] + X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2],
+      center[2] + X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2],
+    ],
+    dir: p => [
+      X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2],
+      X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2],
+      X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2],
+    ],
+  };
+}
+
+// Palet warna:
+// Bunga kosmos biru muda & biru tua tetap, vas diganti kaca bening kebiruan bergaris vertikal & list bibir emas
+const C = {
+  skyBlueMid:   [0.42, 0.72, 0.94],
+  skyBlueLight: [0.68, 0.88, 0.99],
+  skyBlueEdge:  [0.86, 0.96, 1.00],
+  skyBlueBase:  [0.24, 0.52, 0.80],
+
+  royalBlueMid:  [0.05, 0.22, 0.68],
+  royalBlueLight:[0.14, 0.38, 0.86],
+  royalBlueDeep: [0.02, 0.10, 0.42],
+
+  centerGold:   [0.98, 0.82, 0.14],
+  centerOrange: [0.88, 0.58, 0.06],
+  fillerYellow: [0.98, 0.86, 0.18],
+  fillerWhite:  [0.95, 0.98, 0.92],
+
+  leafDark:     [0.06, 0.26, 0.07],
+  leafMid:      [0.14, 0.44, 0.12],
+  leafBright:   [0.28, 0.62, 0.18],
+
+  // Warna kaca bening biru-abu bergaris + list emas (sesuai gambar referensi)
+  glassBlueDark: [0.24, 0.35, 0.48],
+  glassBlueRib:  [0.54, 0.69, 0.84],
+  glassRimHi:    [0.82, 0.91, 0.98],
+  waterLineCol:  [0.64, 0.82, 0.95],
+  waterFillCol:  [0.28, 0.44, 0.58],
+  goldRimDark:   [0.68, 0.50, 0.14],
+  goldRimBright: [0.98, 0.84, 0.40],
+};
+
+// Kelopak bunga kosmos (lebar membulat dengan sedikit lekukan khas di ujung kelopak)
+function addCosmosPetal(fr, az, L, W, isRoyal, nPts) {
+  const ca = Math.cos(az), sa = Math.sin(az);
+  const cup = rnd(0.08, 0.22);
+  const wave = rnd(-0.12, 0.12);
+
+  for (let i = 0; i < nPts; i++) {
+    const u = Math.pow(rand(), 0.72);
+    const v = rnd(-1, 1);
+    const av = Math.abs(v);
+
+    const baseProfile = Math.pow(u, 0.65) * (1.0 - 0.18 * Math.pow(u, 5.0));
+    const tipNotch = 1.0 - 0.12 * Math.cos(v * Math.PI * 3.0) * smooth(0.75, 1.0, u);
+    const halfW = W * baseProfile * tipNotch;
+
+    const r = 0.08 * L + u * L;
+    const tang = v * halfW;
+    const zLoc = cup * L * u * u - 0.04 * L * v * v + wave * L * u * v;
+
+    const px = ca * r - sa * tang;
+    const py = sa * r + ca * tang;
+    const pos = fr.pt([px, py, zLoc]);
+
+    const nl = norm([-ca * 0.25 + sa * v * 0.2, -sa * 0.25 - ca * v * 0.2, 0.95]);
+    const n = fr.dir(nl);
+    const diff = Math.max(0.15, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]);
+
+    let col;
+    if (isRoyal) {
+      col = mix3(C.royalBlueDeep, C.royalBlueMid, smooth(0.05, 0.55, u));
+      col = mix3(col, C.royalBlueLight, smooth(0.55, 1.0, u) * 0.8 + smooth(0.7, 1.0, av) * 0.35);
+    } else {
+      col = mix3(C.skyBlueBase, C.skyBlueMid, smooth(0.0, 0.32, u));
+      col = mix3(col, C.skyBlueLight, smooth(0.28, 0.82, u));
+      col = mix3(col, C.skyBlueEdge, Math.max(smooth(0.84, 1.0, u), smooth(0.80, 1.0, av) * 0.6));
+      const vein = 0.5 + 0.5 * Math.sin(v * 22.0);
+      col = mix3(col, C.skyBlueBase, vein * 0.10 * (1.0 - u * 0.5));
+    }
+
+    const sh = (0.58 + 0.52 * diff) * rnd(0.90, 1.12);
+    put(pos, [Math.min(1, col[0] * sh), Math.min(1, col[1] * sh), Math.min(1, col[2] * sh)], rand());
+  }
+}
+
+// Bunga kosmos lengkap (7-8 kelopak + putik kuning padat di tengah)
+function addCosmosFlower(center, axis, radius, isRoyal = false, density = 1.0) {
+  const fr = frame(center, axis);
+  const numPetals = isRoyal ? 8 : (rand() < 0.5 ? 7 : 8);
+  const baseAz = rnd(0, TAU);
+  const ptsPerPetal = Math.floor((isRoyal ? 520 : 620) * density);
+
+  for (let p = 0; p < numPetals; p++) {
+    const az = baseAz + (p * TAU) / numPetals + rnd(-0.11, 0.11);
+    const pL = radius * rnd(0.90, 1.08);
+    const pW = radius * rnd(0.36, 0.44);
+    addCosmosPetal(fr, az, pL, pW, isRoyal, ptsPerPetal);
+  }
+
+  const centerR = radius * 0.23;
+  const centerPts = Math.floor(750 * density);
+  for (let i = 0; i < centerPts; i++) {
+    const rr = centerR * Math.sqrt(rand());
+    const th = rnd(0, TAU);
+    const dome = Math.sqrt(Math.max(0, 1.0 - (rr / centerR) * (rr / centerR)));
+    const z = centerR * 0.55 * dome + rnd(-0.006, 0.008);
+    const pos = fr.pt([Math.cos(th) * rr, Math.sin(th) * rr, z]);
+
+    const col = mix3(C.centerOrange, C.centerGold, clamp(dome * 0.75 + rand() * 0.45, 0, 1));
+    const sh = rnd(0.85, 1.18);
+    put(pos, [Math.min(1, col[0] * sh), Math.min(1, col[1] * sh), Math.min(1, col[2] * sh)], rand());
+  }
+}
+
+// Ranting bunga pengisi (filler kuning kecil & putik putih kecil di sela-sela bunga)
+function addFillerSprig(base, tip, isWhite = false) {
+  const mid = [
+    (base[0] + tip[0]) * 0.5 + rnd(-0.08, 0.08),
+    (base[1] + tip[1]) * 0.5 + 0.06,
+    (base[2] + tip[2]) * 0.5 + rnd(-0.06, 0.06),
+  ];
+
+  for (let i = 0; i < 240; i++) {
+    const t = rand(), m = 1 - t;
+    const p = [0, 1, 2].map(q => m * m * base[q] + 2 * m * t * mid[q] + t * t * tip[q]);
+    const sh = rnd(0.75, 1.15);
+    put(p, [0.16 * sh, 0.46 * sh, 0.12 * sh], rand());
+  }
+
+  const clusters = 14;
+  for (let c = 0; c < clusters; c++) {
+    const t = 0.42 + 0.58 * (c / clusters);
+    const m = 1 - t;
+    const spine = [0, 1, 2].map(q => m * m * base[q] + 2 * m * t * mid[q] + t * t * tip[q]);
+    const spread = (1.15 - t * 0.55) * 0.14;
+    const budCenter = [
+      spine[0] + rnd(-spread, spread),
+      spine[1] + rnd(-0.03, 0.06),
+      spine[2] + rnd(-spread, spread),
+    ];
+
+    const colBase = isWhite ? C.fillerWhite : C.fillerYellow;
+    for (let k = 0; k < 55; k++) {
+      const r = 0.022 * Math.cbrt(rand());
+      const th = rnd(0, TAU), ph = Math.acos(rnd(-1, 1));
+      const p = [
+        budCenter[0] + r * Math.sin(ph) * Math.cos(th),
+        budCenter[1] + r * Math.cos(ph),
+        budCenter[2] + r * Math.sin(ph) * Math.sin(th),
+      ];
+      const sh = rnd(0.85, 1.18);
+      put(p, [Math.min(1, colBase[0] * sh), Math.min(1, colBase[1] * sh), Math.min(1, colBase[2] * sh)], rand());
+    }
+  }
+}
+
+// Daun hijau lebar yang rimbun di sekeliling bibir vas
+function addFoliageLeaf(origin, axis, L, W) {
+  const fr = frame(origin, axis);
+  for (let i = 0; i < 1600; i++) {
+    const u = Math.pow(rand(), 0.78);
+    const v = rnd(-1, 1);
+    const av = Math.abs(v);
+    const halfW = W * Math.sin(Math.PI * Math.pow(u, 0.68)) * (1.0 + 0.08 * Math.sin(u * 18.0));
+    const r = u * L;
+    const tang = v * halfW;
+    const zLoc = -0.14 * L * u * u - 0.04 * L * v * v;
+
+    const pos = fr.pt([r, tang, zLoc]);
+    let col = mix3(C.leafDark, C.leafMid, smooth(0.1, 0.75, u));
+    col = mix3(col, C.leafBright, smooth(0.65, 1.0, u) * 0.55);
+    if (av < 0.07) col = mix3(col, C.leafBright, 0.5);
+
+    const sh = rnd(0.78, 1.16);
+    put(pos, [Math.min(1, col[0] * sh), Math.min(1, col[1] * sh), Math.min(1, col[2] * sh)], rand());
+  }
+}
+
+// Tangkai bunga hijau sampai ke dasar dalam vas kaca bening (terlihat dari luar kaca!)
+function addStem(a, ctrl, b, rad) {
+  for (let i = 0; i < 2400; i++) {
+    const t = rand(), m = 1 - t, th = rnd(0, TAU);
+    const c = [0, 1, 2].map(q => m * m * a[q] + 2 * m * t * ctrl[q] + t * t * b[q]);
+    const p = [c[0] + Math.cos(th) * rad, c[1], c[2] + Math.sin(th) * rad];
+    // Bagian bawah tangkai di dalam vas kaca sedikit lebih terang agar terlihat jelas menembus gelas
+    const inVase = p[1] < -0.25 ? 1.18 : 1.0;
+    const sh = rnd(0.78, 1.15) * inVase;
+    put(p, [0.12 * sh, 0.38 * sh, 0.10 * sh], rand());
+  }
+}
+
+// Vas Kaca Bening Biru-Abu Bergaris Vertikal + List Bibir Emas (sesuai gambar referensi kedua)
+function addBlueRibbedGlassVase() {
+  const bottomY = -2.26;
+  const topY = -0.24;
+  const waterLevelY = -1.48;
+  const zCenter = -0.05;
+
+  // Siluet pinggang jam pasir lembut (melebar di bawah, sedikit ramping di tengah, melebar ke bibir atas)
+  function vaseRadius(h) {
+    // h = 0 (alas bawah) -> 1 (bibir atas)
+    const waist = 0.34;
+    const bottomFlare = 0.14 * Math.pow(1.0 - h, 1.85);
+    const topFlare = 0.15 * Math.pow(h, 1.95);
+    return waist + bottomFlare + topFlare;
+  }
+
+  // Badan kaca bening bergaris vertikal (fluted / ribbed glass)
+  for (let i = 0; i < 26000; i++) {
+    const h = rand();
+    const y = bottomY + h * (topY - bottomY);
+    const th = rnd(0, TAU);
+
+    // 22 rusuk/garis vertikal khas gelas kristal bergaris
+    const ribWave = Math.cos(th * 22.0);
+    const ribRidge = Math.pow(Math.max(0, ribWave), 2.5);
+    const rad = vaseRadius(h) + 0.014 * ribWave;
+
+    const edgeFactor = Math.abs(Math.cos(th)); // 0 di tepi siluet kiri/kanan, 1 di bagian depan tengah
+    const isGoldRim = h > 0.945;
+    const isMidRing = Math.abs(h - 0.56) < 0.012; // Garis cincin tipis di tengah vas seperti di foto
+    const isWaterSurface = Math.abs(y - waterLevelY) < 0.018;
+    const isBase = h < 0.055;
+
+    // Bagian tengah depan dibuat jarang agar transparan (tangkai bunga di dalam gelas terlihat jelas),
+    // sedangkan tepi gelas, rusuk vertikal, permukaan air, alas kaca, dan bibir emas dibuat padat berkilau.
+    let keepChance;
+    if (isGoldRim || isBase || isWaterSurface || isMidRing) {
+      keepChance = 0.98;
+    } else {
+      const fresnelEdge = Math.pow(1.0 - edgeFactor, 1.45) * 0.85;
+      const verticalFlute = ribRidge * 0.24;
+      keepChance = clamp(fresnelEdge + verticalFlute + 0.035, 0.03, 0.95);
+    }
+
+    if (rand() > keepChance) continue;
+
+    const x = Math.sin(th) * rad;
+    const z = zCenter + Math.cos(th) * rad * 0.88;
+
+    let col;
+    if (isGoldRim) {
+      // List bibir atas berwarna emas metalik berkilau
+      const specGold = Math.pow(Math.max(0, Math.cos(th + 0.45)), 3.0);
+      col = mix3(C.goldRimDark, C.goldRimBright, clamp(0.28 + specGold * 0.85 + rand() * 0.15, 0, 1));
+    } else if (isWaterSurface) {
+      // Garis permukaan air jernih di dalam vas
+      col = C.waterLineCol;
+    } else if (isBase) {
+      // Alas kaca tebal di bagian bawah vas
+      col = mix3(C.glassBlueRib, C.glassRimHi, 0.65);
+    } else {
+      // Kaca biru-abu bening dengan kilau pada tiap rusuk vertikal & pinggiran siluet
+      const spec = Math.pow(Math.max(0, Math.cos(th + 0.55)), 6.0);
+      const highlightAmt = clamp((1.0 - edgeFactor) * 0.65 + ribRidge * 0.48 + spec * 0.70, 0, 1);
+      col = mix3(C.glassBlueDark, C.glassBlueRib, highlightAmt);
+      if (highlightAmt > 0.72) {
+        col = mix3(col, C.glassRimHi, (highlightAmt - 0.72) * 2.2);
+      }
+      if (y < waterLevelY) {
+        col = mix3(col, C.waterFillCol, 0.35);
+      }
+      if (isMidRing) {
+        col = mix3(col, C.glassRimHi, 0.45);
+      }
+    }
+
+    const sh = rnd(0.88, 1.18);
+    put([x, y, z], [Math.min(1, col[0] * sh), Math.min(1, col[1] * sh), Math.min(1, col[2] * sh)], rand());
+  }
+
+  // Dasar alas kaca lingkaran tebal di bawah vas
+  for (let i = 0; i < 2200; i++) {
+    const r = Math.sqrt(rand()) * 0.47;
+    const th = rnd(0, TAU);
+    const y = bottomY + rnd(0, 0.06);
+    const x = Math.cos(th) * r;
+    const z = zCenter + Math.sin(th) * r * 0.88;
+    const col = mix3(C.glassBlueDark, C.glassRimHi, clamp(r / 0.47, 0.25, 0.95));
+    const sh = rnd(0.85, 1.15);
+    put([x, y, z], [Math.min(1, col[0] * sh), Math.min(1, col[1] * sh), Math.min(1, col[2] * sh)], rand());
+  }
+}
+
+function buildScene() {
+  addBlueRibbedGlassVase();
+
+  const vaseBottomRoot = [0.0, -2.14, -0.05];
+
+  // Rimbunan daun hijau di bagian atas bibir vas
+  const leafCount = 22;
+  for (let i = 0; i < leafCount; i++) {
+    const ang = (i / leafCount) * TAU + rnd(-0.15, 0.15);
+    const ox = Math.cos(ang) * 0.36;
+    const oz = -0.05 + Math.sin(ang) * 0.28;
+    const oy = -0.22 + rnd(-0.05, 0.08);
+    const ax = [Math.cos(ang) * 0.88, rnd(0.05, 0.35), Math.sin(ang) * 0.88];
+    addFoliageLeaf([ox, oy, oz], ax, rnd(0.42, 0.58), rnd(0.14, 0.19));
+  }
+
+  // Bunga-bunga Kosmos Biru Tua (Royal Blue) sebagai lapisan dalam pemberi kedalaman kontras
+  const royalFlowers = [
+    { c: [-0.46, 0.42, 0.05], a: [-0.45, 0.35, 0.82], r: 0.26 },
+    { c: [-0.18, 0.48, 0.08], a: [-0.15, 0.38, 0.91], r: 0.27 },
+    { c: [0.16,  0.44, 0.06], a: [0.15,  0.34, 0.92], r: 0.26 },
+    { c: [0.48,  0.38, 0.04], a: [0.46,  0.30, 0.83], r: 0.25 },
+    { c: [-0.74, 0.26, 0.02], a: [-0.68, 0.24, 0.69], r: 0.24 },
+    { c: [0.76,  0.28, 0.00], a: [0.68,  0.24, 0.69], r: 0.24 },
+    { c: [-0.62, 0.08, 0.12], a: [-0.55, 0.05, 0.83], r: 0.24 },
+    { c: [0.24,  0.14, 0.16], a: [0.22,  0.10, 0.97], r: 0.26 },
+    { c: [0.58,  0.12, 0.12], a: [0.52,  0.08, 0.85], r: 0.25 },
+    { c: [-0.36, 0.72, -0.08], a: [-0.30, 0.62, 0.72], r: 0.24 },
+    { c: [0.34,  0.70, -0.08], a: [0.28,  0.60, 0.74], r: 0.24 },
+  ];
+
+  // Bunga-bunga Kosmos Biru Muda (Sky Blue) yang mekar cerah di bagian depan & atas
+  const skyFlowers = [
+    { c: [-0.52, 0.84, -0.02], a: [-0.36, 0.58, 0.73], r: 0.27 },
+    { c: [-0.14, 0.86, 0.04],  a: [-0.10, 0.55, 0.83], r: 0.28 },
+    { c: [0.22,  0.84, 0.02],  a: [0.18,  0.54, 0.82], r: 0.27 },
+    { c: [0.56,  0.80, -0.04], a: [0.42,  0.55, 0.72], r: 0.26 },
+    { c: [-0.92, 0.42, -0.02], a: [-0.78, 0.30, 0.55], r: 0.25 },
+    { c: [-0.60, 0.54, 0.14],  a: [-0.46, 0.32, 0.82], r: 0.27 },
+    { c: [-0.22, 0.34, 0.26],  a: [-0.16, 0.18, 0.97], r: 0.30 },
+    { c: [0.24,  0.56, 0.14],  a: [0.20,  0.34, 0.91], r: 0.28 },
+    { c: [0.68,  0.50, 0.08],  a: [0.55,  0.30, 0.78], r: 0.27 },
+    { c: [0.96,  0.36, -0.02], a: [0.80,  0.26, 0.54], r: 0.24 },
+    { c: [-0.82, 0.18, 0.12],  a: [-0.68, 0.08, 0.73], r: 0.25 },
+    { c: [-0.40, 0.06, 0.30],  a: [-0.28, -0.05, 0.96], r: 0.29 },
+    { c: [0.02,  0.02, 0.32],  a: [0.02,  -0.08, 0.99], r: 0.29 },
+    { c: [0.48,  0.18, 0.24],  a: [0.36,  0.06, 0.93], r: 0.30 },
+    { c: [0.80,  0.16, 0.10],  a: [0.66,  0.06, 0.74], r: 0.24 },
+    { c: [-0.30, -0.18, 0.32], a: [-0.20, -0.24, 0.95], r: 0.27 },
+    { c: [0.52,  -0.06, 0.24], a: [0.42,  -0.14, 0.89], r: 0.24 },
+  ];
+
+  // Tangkai-tangkai bunga memanjang menyilang di dalam vas kaca bening sampai ke dasar
+  for (const f of [...royalFlowers, ...skyFlowers]) {
+    const ctrl = [-f.c[0] * 0.18, -0.65, -0.05 - f.c[2] * 0.15];
+    const foot = [
+      vaseBottomRoot[0] - f.c[0] * 0.24 + rnd(-0.04, 0.04),
+      vaseBottomRoot[1] + rnd(0.0, 0.06),
+      vaseBottomRoot[2] + rnd(-0.12, 0.12),
+    ];
+    addStem(f.c, ctrl, foot, 0.013);
+  }
+
+  // Ranting filler kuning kecil & putih kecil menyembul di atas & sela-sela buket
+  const fillerTips = [
+    [-0.76, 0.96, -0.08], [-0.42, 1.02, -0.04], [-0.04, 1.05, -0.02],
+    [0.34,  1.02, -0.04], [0.72,  0.94, -0.08], [-0.98, 0.64, -0.06],
+    [0.95,  0.60, -0.06], [-0.54, 0.68, 0.08],  [0.08,  0.68, 0.12],
+    [0.46,  0.66, 0.08],  [-0.28, 0.22, 0.24],  [0.26,  0.24, 0.22],
+    [-0.68, 0.32, 0.12],  [0.68,  0.30, 0.12],  [-0.12, 0.82, 0.18],
+  ];
+  fillerTips.forEach((tip, idx) => {
+    const base = [tip[0] * 0.28, -0.25, -0.04];
+    addFillerSprig(base, tip, idx % 5 === 1);
+  });
+
+  for (const f of royalFlowers) addCosmosFlower(f.c, f.a, f.r, true, 0.95);
+  for (const f of skyFlowers) addCosmosFlower(f.c, f.a, f.r, false, 1.05);
+}
+buildScene();
+
+const VS = `
+attribute vec3 aPos, aCol;
+attribute float aSeed;
+uniform mat3 uR;
+uniform float uT, uF, uAsp, uPs;
+varying vec3 vCol;
+
+vec3 breeze(vec3 p, float t){
+  float h = max(0.0, p.y + 0.26);
+  return vec3(
+    sin(p.y * 1.8 + t * 0.70) * 0.024 * h,
+    cos(p.x * 2.1 + t * 0.55) * 0.014 * h,
+    sin(p.x * 1.6 + p.y * 1.4 + t * 0.60) * 0.018 * h
+  );
+}
+
+void main(){
+  vec3 p = aPos + breeze(aPos, uT);
+  p += 0.0016 * vec3(
+    sin(uT * 1.9 + aSeed * 80.0),
+    cos(uT * 2.1 + aSeed * 65.0),
+    sin(uT * 1.7 + aSeed * 50.0)
+  );
+  vec3 q = uR * p;
+  float w = 6.5 - q.z;
+  gl_Position = vec4(q.x * uF / uAsp, (q.y + 0.16) * uF, (-q.z * 0.12) * w, w);
+  gl_PointSize = uPs * 6.0 / w;
+  vCol = aCol;
+}`;
+
+const FS = `
+precision mediump float;
+varying vec3 vCol;
+void main(){
+  gl_FragColor = vec4(vCol, 1.0);
+}`;
+
+function sh(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+
+const locPos = gl.getAttribLocation(prog, 'aPos');
+const locCol = gl.getAttribLocation(prog, 'aCol');
+const locSeed = gl.getAttribLocation(prog, 'aSeed');
+const U = {};
+for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs']) U[n] = gl.getUniformLocation(prog, n);
+
+const stride = 7 * 4;
+const vbo = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(PTS), gl.STATIC_DRAW);
+const totalPts = PTS.length / 7;
+
+gl.enableVertexAttribArray(locPos);
+gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, stride, 0);
+gl.enableVertexAttribArray(locCol);
+gl.vertexAttribPointer(locCol, 3, gl.FLOAT, false, stride, 12);
+gl.enableVertexAttribArray(locSeed);
+gl.vertexAttribPointer(locSeed, 1, gl.FLOAT, false, stride, 24);
+
+let W, H, DPR;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  gl.viewport(0, 0, cv.width, cv.height);
+}
+addEventListener('resize', resize);
+resize();
+
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('pointermove', e => {
+  mouse.tx = e.clientX / W * 2 - 1;
+  mouse.ty = e.clientY / H * 2 - 1;
+});
+
+let paused = false, t = 0, last = performance.now();
+addEventListener('keydown', e => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.key === ' ') {
+    paused = !paused;
+    e.preventDefault();
+  }
+});
+
+function frameLoop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (!paused) t += dt;
+
+  mouse.x += (mouse.tx - mouse.x) * 0.05;
+  mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+  const shiftX = mouse.x * 14;
+  const shiftY = mouse.y * 8;
+  vaseTextBox.style.transform = `translate(calc(-50% + ${shiftX.toFixed(1)}px), calc(-50% + ${shiftY.toFixed(1)}px))`;
+
+  const ay = Math.sin(t * 0.24) * 0.10 + mouse.x * 0.25;
+  const ax = Math.sin(t * 0.18 + 0.8) * 0.04 + mouse.y * 0.14;
+  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+  const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+  const asp = cv.width / cv.height;
+
+  gl.depthMask(true);
+  gl.clearColor(0.02, 0.024, 0.035, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+
+  gl.uniformMatrix3fv(U.uR, false, R);
+  gl.uniform1f(U.uT, t);
+  gl.uniform1f(U.uAsp, asp);
+  gl.uniform1f(U.uF, Math.min(6.5 / 2.2, 6.5 * asp / 2.0));
+  gl.uniform1f(U.uPs, Math.max(2.3, Math.min(cv.height, cv.width * 1.2) / 900 * 3.5));
+
+  gl.drawArrays(gl.POINTS, 0, totalPts);
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+</script>
+</body>
+</html>

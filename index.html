@@ -35,13 +35,13 @@
     top: 76%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: clamp(132px, 15vw, 185px);
-    padding: 9px 11px;
+    width: clamp(168px, 21vw, 245px);
+    padding: 10px 14px;
     text-align: center;
     background: linear-gradient(170deg, #ffffff 0%, #f1f7fc 100%);
     color: #142842;
     border: 1px solid rgba(25, 65, 115, 0.28);
-    border-radius: 5px;
+    border-radius: 6px;
     box-shadow:
       0 6px 18px rgba(0, 0, 0, 0.65),
       inset 0 0 0 2px rgba(255, 255, 255, 0.9);
@@ -50,19 +50,20 @@
   }
 
   .vase-title {
-    font-size: clamp(10.5px, 1.1vw, 13px);
+    font-size: clamp(11px, 1.15vw, 13.5px);
     font-weight: bold;
     letter-spacing: 0.5px;
     color: #16599c;
-    margin-bottom: 4px;
-    padding-bottom: 3px;
+    margin-bottom: 5px;
+    padding-bottom: 4px;
     border-bottom: 1px dashed rgba(22, 89, 156, 0.35);
   }
 
   .vase-message {
-    font-size: clamp(9.5px, 1vw, 12px);
-    line-height: 1.32;
+    font-size: clamp(9.5px, 0.98vw, 11.5px);
+    line-height: 1.38;
     white-space: pre-line;
+    word-wrap: break-word;
     color: #1b2d44;
   }
 
@@ -117,7 +118,7 @@
     font-family: inherit;
     font-size: 12px;
   }
-  .editor-panel textarea { resize: vertical; min-height: 70px; }
+  .editor-panel textarea { resize: vertical; min-height: 75px; }
 </style>
 </head>
 <body>
@@ -134,11 +135,11 @@ Hadiahnya nanti aja ah, aku kasih langsung kalo kamu ke CF</div>
 <button class="edit-toggle" id="toggleBtn" type="button">Edit Kata-Kata</button>
 <div class="editor-panel" id="editorPanel">
   <label>Judul di Vas:
-    <input id="inputTitle" type="text" value="Untuk Kamu">
+    <input id="inputTitle" type="text" value="For You">
   </label>
   <label>Tulisan di Gelas Vas:
-    <textarea id="inputMsg">Semoga harimu
-selalu mekar & cerah</textarea>
+    <textarea id="inputMsg">Happy Birthday Sayangg, wish you all the best
+Hadiahnya nanti aja ah, aku kasih langsung kalo kamu ke CF</textarea>
   </label>
 </div>
 
@@ -153,7 +154,7 @@ const vaseMsg = document.getElementById('vaseMsg');
 const vaseTextBox = document.getElementById('vaseTextBox');
 
 toggleBtn.addEventListener('click', () => editorPanel.classList.toggle('open'));
-inputTitle.addEventListener('input', () => { vaseHeader.textContent = inputTitle.value || 'Untuk Kamu'; });
+inputTitle.addEventListener('input', () => { vaseHeader.textContent = inputTitle.value || 'For You'; });
 inputMsg.addEventListener('input', () => { vaseMsg.textContent = inputMsg.value; });
 
 // --- WebGL Rangkaian Bunga Biru & Vas Kaca Bening Biru-Abu List Emas ---
@@ -196,8 +197,6 @@ function frame(center, axis) {
   };
 }
 
-// Palet warna:
-// Bunga kosmos biru muda & biru tua tetap, vas diganti kaca bening kebiruan bergaris vertikal & list bibir emas
 const C = {
   skyBlueMid:   [0.42, 0.72, 0.94],
   skyBlueLight: [0.68, 0.88, 0.99],
@@ -217,7 +216,6 @@ const C = {
   leafMid:      [0.14, 0.44, 0.12],
   leafBright:   [0.28, 0.62, 0.18],
 
-  // Warna kaca bening biru-abu bergaris + list emas (sesuai gambar referensi)
   glassBlueDark: [0.24, 0.35, 0.48],
   glassBlueRib:  [0.54, 0.69, 0.84],
   glassRimHi:    [0.82, 0.91, 0.98],
@@ -227,7 +225,6 @@ const C = {
   goldRimBright: [0.98, 0.84, 0.40],
 };
 
-// Kelopak bunga kosmos (lebar membulat dengan sedikit lekukan khas di ujung kelopak)
 function addCosmosPetal(fr, az, L, W, isRoyal, nPts) {
   const ca = Math.cos(az), sa = Math.sin(az);
   const cup = rnd(0.08, 0.22);
@@ -271,7 +268,6 @@ function addCosmosPetal(fr, az, L, W, isRoyal, nPts) {
   }
 }
 
-// Bunga kosmos lengkap (7-8 kelopak + putik kuning padat di tengah)
 function addCosmosFlower(center, axis, radius, isRoyal = false, density = 1.0) {
   const fr = frame(center, axis);
   const numPetals = isRoyal ? 8 : (rand() < 0.5 ? 7 : 8);
@@ -300,7 +296,6 @@ function addCosmosFlower(center, axis, radius, isRoyal = false, density = 1.0) {
   }
 }
 
-// Ranting bunga pengisi (filler kuning kecil & putik putih kecil di sela-sela bunga)
 function addFillerSprig(base, tip, isWhite = false) {
   const mid = [
     (base[0] + tip[0]) * 0.5 + rnd(-0.08, 0.08),
@@ -342,7 +337,6 @@ function addFillerSprig(base, tip, isWhite = false) {
   }
 }
 
-// Daun hijau lebar yang rimbun di sekeliling bibir vas
 function addFoliageLeaf(origin, axis, L, W) {
   const fr = frame(origin, axis);
   for (let i = 0; i < 1600; i++) {
@@ -364,54 +358,45 @@ function addFoliageLeaf(origin, axis, L, W) {
   }
 }
 
-// Tangkai bunga hijau sampai ke dasar dalam vas kaca bening (terlihat dari luar kaca!)
 function addStem(a, ctrl, b, rad) {
   for (let i = 0; i < 2400; i++) {
     const t = rand(), m = 1 - t, th = rnd(0, TAU);
     const c = [0, 1, 2].map(q => m * m * a[q] + 2 * m * t * ctrl[q] + t * t * b[q]);
     const p = [c[0] + Math.cos(th) * rad, c[1], c[2] + Math.sin(th) * rad];
-    // Bagian bawah tangkai di dalam vas kaca sedikit lebih terang agar terlihat jelas menembus gelas
     const inVase = p[1] < -0.25 ? 1.18 : 1.0;
     const sh = rnd(0.78, 1.15) * inVase;
     put(p, [0.12 * sh, 0.38 * sh, 0.10 * sh], rand());
   }
 }
 
-// Vas Kaca Bening Biru-Abu Bergaris Vertikal + List Bibir Emas (sesuai gambar referensi kedua)
 function addBlueRibbedGlassVase() {
   const bottomY = -2.26;
   const topY = -0.24;
   const waterLevelY = -1.48;
   const zCenter = -0.05;
 
-  // Siluet pinggang jam pasir lembut (melebar di bawah, sedikit ramping di tengah, melebar ke bibir atas)
   function vaseRadius(h) {
-    // h = 0 (alas bawah) -> 1 (bibir atas)
     const waist = 0.34;
     const bottomFlare = 0.14 * Math.pow(1.0 - h, 1.85);
     const topFlare = 0.15 * Math.pow(h, 1.95);
     return waist + bottomFlare + topFlare;
   }
 
-  // Badan kaca bening bergaris vertikal (fluted / ribbed glass)
   for (let i = 0; i < 26000; i++) {
     const h = rand();
     const y = bottomY + h * (topY - bottomY);
     const th = rnd(0, TAU);
 
-    // 22 rusuk/garis vertikal khas gelas kristal bergaris
     const ribWave = Math.cos(th * 22.0);
     const ribRidge = Math.pow(Math.max(0, ribWave), 2.5);
     const rad = vaseRadius(h) + 0.014 * ribWave;
 
-    const edgeFactor = Math.abs(Math.cos(th)); // 0 di tepi siluet kiri/kanan, 1 di bagian depan tengah
+    const edgeFactor = Math.abs(Math.cos(th));
     const isGoldRim = h > 0.945;
-    const isMidRing = Math.abs(h - 0.56) < 0.012; // Garis cincin tipis di tengah vas seperti di foto
+    const isMidRing = Math.abs(h - 0.56) < 0.012;
     const isWaterSurface = Math.abs(y - waterLevelY) < 0.018;
     const isBase = h < 0.055;
 
-    // Bagian tengah depan dibuat jarang agar transparan (tangkai bunga di dalam gelas terlihat jelas),
-    // sedangkan tepi gelas, rusuk vertikal, permukaan air, alas kaca, dan bibir emas dibuat padat berkilau.
     let keepChance;
     if (isGoldRim || isBase || isWaterSurface || isMidRing) {
       keepChance = 0.98;
@@ -428,17 +413,13 @@ function addBlueRibbedGlassVase() {
 
     let col;
     if (isGoldRim) {
-      // List bibir atas berwarna emas metalik berkilau
       const specGold = Math.pow(Math.max(0, Math.cos(th + 0.45)), 3.0);
       col = mix3(C.goldRimDark, C.goldRimBright, clamp(0.28 + specGold * 0.85 + rand() * 0.15, 0, 1));
     } else if (isWaterSurface) {
-      // Garis permukaan air jernih di dalam vas
       col = C.waterLineCol;
     } else if (isBase) {
-      // Alas kaca tebal di bagian bawah vas
       col = mix3(C.glassBlueRib, C.glassRimHi, 0.65);
     } else {
-      // Kaca biru-abu bening dengan kilau pada tiap rusuk vertikal & pinggiran siluet
       const spec = Math.pow(Math.max(0, Math.cos(th + 0.55)), 6.0);
       const highlightAmt = clamp((1.0 - edgeFactor) * 0.65 + ribRidge * 0.48 + spec * 0.70, 0, 1);
       col = mix3(C.glassBlueDark, C.glassBlueRib, highlightAmt);
@@ -457,7 +438,6 @@ function addBlueRibbedGlassVase() {
     put([x, y, z], [Math.min(1, col[0] * sh), Math.min(1, col[1] * sh), Math.min(1, col[2] * sh)], rand());
   }
 
-  // Dasar alas kaca lingkaran tebal di bawah vas
   for (let i = 0; i < 2200; i++) {
     const r = Math.sqrt(rand()) * 0.47;
     const th = rnd(0, TAU);
@@ -475,7 +455,6 @@ function buildScene() {
 
   const vaseBottomRoot = [0.0, -2.14, -0.05];
 
-  // Rimbunan daun hijau di bagian atas bibir vas
   const leafCount = 22;
   for (let i = 0; i < leafCount; i++) {
     const ang = (i / leafCount) * TAU + rnd(-0.15, 0.15);
@@ -486,7 +465,6 @@ function buildScene() {
     addFoliageLeaf([ox, oy, oz], ax, rnd(0.42, 0.58), rnd(0.14, 0.19));
   }
 
-  // Bunga-bunga Kosmos Biru Tua (Royal Blue) sebagai lapisan dalam pemberi kedalaman kontras
   const royalFlowers = [
     { c: [-0.46, 0.42, 0.05], a: [-0.45, 0.35, 0.82], r: 0.26 },
     { c: [-0.18, 0.48, 0.08], a: [-0.15, 0.38, 0.91], r: 0.27 },
@@ -501,7 +479,6 @@ function buildScene() {
     { c: [0.34,  0.70, -0.08], a: [0.28,  0.60, 0.74], r: 0.24 },
   ];
 
-  // Bunga-bunga Kosmos Biru Muda (Sky Blue) yang mekar cerah di bagian depan & atas
   const skyFlowers = [
     { c: [-0.52, 0.84, -0.02], a: [-0.36, 0.58, 0.73], r: 0.27 },
     { c: [-0.14, 0.86, 0.04],  a: [-0.10, 0.55, 0.83], r: 0.28 },
@@ -522,7 +499,6 @@ function buildScene() {
     { c: [0.52,  -0.06, 0.24], a: [0.42,  -0.14, 0.89], r: 0.24 },
   ];
 
-  // Tangkai-tangkai bunga memanjang menyilang di dalam vas kaca bening sampai ke dasar
   for (const f of [...royalFlowers, ...skyFlowers]) {
     const ctrl = [-f.c[0] * 0.18, -0.65, -0.05 - f.c[2] * 0.15];
     const foot = [
@@ -533,7 +509,6 @@ function buildScene() {
     addStem(f.c, ctrl, foot, 0.013);
   }
 
-  // Ranting filler kuning kecil & putih kecil menyembul di atas & sela-sela buket
   const fillerTips = [
     [-0.76, 0.96, -0.08], [-0.42, 1.02, -0.04], [-0.04, 1.05, -0.02],
     [0.34,  1.02, -0.04], [0.72,  0.94, -0.08], [-0.98, 0.64, -0.06],
